@@ -3,7 +3,8 @@
 每个公开 API 一个适配器，不要 key、不要账号：
 
 * ``academic`` -> arXiv Atom API + Crossref works + OpenAlex（三个后端，按标题去重）
-* ``news``     -> GDELT DOC 2.0 + Bing News RSS（真实发布者 URL + 日期）
+* ``news``     -> GDELT DOC 2.0 + Bing News RSS + 国内可达 RSS（IT之家 / 36氪 /
+                  少数派 / 钛媒体；按查询词过滤标题与摘要，只交第一页）
 * ``qa``       -> Stack Exchange API（Stack Overflow）
 * ``code``     -> GitHub 仓库搜索（按 star 排序）
 * ``community``-> Hacker News Algolia + Reddit（PullPush 归档）
@@ -45,6 +46,9 @@ SOURCE_KINDS = ("web",) + VERTICAL_KINDS
 
 VERTICAL_TIMEOUT = 8.0  # 单源预算：一个慢源不能拖住整轮
 MAX_PER_SOURCE = 50     # 单源上限：调用方的 max_results 才是它要的数量
+# GDELT 在无 VPN 时卡在连接阶段最久；只给它单独封顶连接时间，别的纵向源仍用
+# 完整连接预算 —— 全局压到 3 秒会把 crossref/npm 这类慢连但健康的源一起误杀。
+_GDELT_CONNECT_TIMEOUT = 3.0
 
 _USER_AGENT = "dhole-mcp (https://github.com/ouli-1242/dhole-mcp)"
 _ATOM = "http://www.w3.org/2005/Atom"
@@ -265,7 +269,8 @@ def _http_error(status: int) -> tuple[str, str]:
     return "error", f"HTTP {status}"
 
 
-async def _http_get(url: str, headers: dict[str, str], timeout: float) -> tuple[int, bytes]:
+async def _http_get(url: str, headers: dict[str, str], timeout: float, *,
+                    connect_timeout: Optional[float] = None) -> tuple[int, bytes]:
     kwargs: dict = {}
     try:
         from dhole_mcp.search_proxy import configured_proxy
@@ -274,8 +279,10 @@ async def _http_get(url: str, headers: dict[str, str], timeout: float) -> tuple[
             kwargs["proxy"] = proxy
     except Exception:
         pass
+    http_timeout = (timeout if connect_timeout is None
+                    else httpx.Timeout(timeout, connect=min(timeout, connect_timeout)))
     async with httpx.AsyncClient(
-        timeout=timeout,
+        timeout=http_timeout,
         follow_redirects=True,
         headers={"User-Agent": _USER_AGENT, **headers},
         **kwargs,
@@ -285,10 +292,13 @@ async def _http_get(url: str, headers: dict[str, str], timeout: float) -> tuple[
 
 
 async def _get(url: str, headers: dict[str, str], timeout: float,
-               fetch: Optional[Fetcher]) -> tuple[int, bytes]:
+               fetch: Optional[Fetcher], *,
+               connect_timeout: Optional[float] = None) -> tuple[int, bytes]:
     if fetch is not None:
         return await fetch(url, headers, timeout)
-    return await _http_get(url, headers, timeout)
+    if connect_timeout is None:
+        return await _http_get(url, headers, timeout)
+    return await _http_get(url, headers, timeout, connect_timeout=connect_timeout)
 
 
 def _xml_parser() -> etree.XMLParser:
@@ -462,7 +472,8 @@ async def _search_gdelt(query: str, n: int, page: int, region: str,
     )
     if page:
         url += f"&startrecord={page * n}"
-    status, body = await _get(url, {"Accept": "application/json"}, timeout, fetch)
+    status, body = await _get(url, {"Accept": "application/json"}, timeout, fetch,
+                              connect_timeout=_GDELT_CONNECT_TIMEOUT)
     if status == 429:
         return [], "gdelt", "blocked", "GDELT rate limit (one query per 5s)"
     if status != 200:
@@ -503,6 +514,8 @@ async def _search_bing_news(query: str, n: int, page: int, region: str,
         root = etree.fromstring(body, parser=_xml_parser())
     except Exception as exc:
         return [], "bing_news", "error", f"unreadable RSS ({type(exc).__name__})"
+    if root is None:
+        return [], "bing_news", "error", "unreadable RSS (not XML)"
     hits: list[VerticalHit] = []
     for i, item in enumerate(root.iter("item"), start=1):
         source = _rss_child(item, "Source")
@@ -516,6 +529,140 @@ async def _search_bing_news(query: str, n: int, page: int, region: str,
         if len(hits) >= n:
             break
     return hits, "bing_news", ("ok" if hits else "empty"), ""
+
+
+_CN_NEWS_FEEDS = (
+    ("IT之家", "https://www.ithome.com/rss/"),
+    ("36氪", "https://www.36kr.com/feed"),
+    ("少数派", "https://sspai.com/feed"),
+    ("钛媒体", "https://www.tmtpost.com/rss.xml"),
+)
+
+
+def _news_query_tokens(query: str) -> list[str]:
+    """把查询拆成用于 RSS 标题/摘要过滤的词：英文按词边界，中文按整段 + 二元组。"""
+    tokens: list[str] = []
+    for word in re.findall(r"[a-z0-9][a-z0-9+.#-]*", query.casefold()):
+        if len(word) >= 2 and word not in tokens:
+            tokens.append(word)
+    for run in re.findall(r"[一-鿿]+", query):
+        if len(run) >= 2 and run not in tokens:
+            tokens.append(run)
+        if len(run) > 2:
+            for i in range(len(run) - 1):
+                gram = run[i:i + 2]
+                if gram not in tokens:
+                    tokens.append(gram)
+    return tokens
+
+
+def _news_matches(query: str, text: str) -> bool:
+    hay = text.casefold()
+    for token in _news_query_tokens(query):
+        if token.isascii():
+            if re.search(r"(?<![a-z0-9])" + re.escape(token) + r"(?![a-z0-9])", hay):
+                return True
+        elif token in hay:
+            return True
+    return False
+
+
+async def _search_cn_news(query: str, n: int, page: int, region: str,
+                          language: Optional[str], timeout: float,
+                          fetch: Optional[Fetcher]):
+    # 国内网络下 GDELT / Bing News 都可能连不上；这四家 RSS 在无 VPN 时实测可达。
+    # RSS 只有最新一页、没有搜索参数：按查询词在客户端过滤标题与摘要，page>0
+    # 如实交回 empty，而不是把第一页再交一遍。
+    if page:
+        return [], "cn_news", "empty", (
+            "CN RSS feeds have no page offset (first page only)")
+    if not _news_query_tokens(query):
+        return [], "cn_news", "empty", (
+            "CN RSS feeds need a searchable term in the query")
+    headers = {"Accept": "application/rss+xml, application/xml"}
+    # 四家并发、总预算封顶 5s：慢的那一家不能把整个 news 源拖到 8s 硬期限。
+    budget = min(timeout, 5.0)
+
+    async def _one(label: str, url: str):
+        try:
+            status, body = await _get(url, headers, budget, fetch)
+        except Exception as exc:  # noqa: BLE001 - 一家失败不能抹掉其它家
+            return label, None, exc
+        return label, (status, body), None
+
+    tasks = [asyncio.create_task(_one(label, url))
+             for label, url in _CN_NEWS_FEEDS]
+    done, pending = await asyncio.wait(tasks, timeout=budget)
+    for task in pending:
+        task.cancel()
+    if pending:
+        await asyncio.gather(*pending, return_exceptions=True)
+    results = []
+    for (label, _url), task in zip(_CN_NEWS_FEEDS, tasks):
+        if task in pending or task.cancelled():
+            results.append((label, None, asyncio.TimeoutError()))
+        else:
+            results.append(task.result())
+    hits: list[tuple[str, VerticalHit]] = []
+    errors: list[str] = []
+    ok_feeds = 0
+    blocked = timeouts = 0
+    for label, answer, exc in results:
+        if exc is not None:
+            if isinstance(exc, (asyncio.TimeoutError, httpx.TimeoutException)):
+                timeouts += 1
+            errors.append(f"{label}: {type(exc).__name__}")
+            continue
+        status, body = answer
+        if status in (403, 429):
+            blocked += 1
+            errors.append(f"{label}: HTTP {status}")
+            continue
+        if status != 200:
+            errors.append(f"{label}: HTTP {status}")
+            continue
+        try:
+            root = etree.fromstring(body, parser=_xml_parser())
+        except Exception as exc:
+            errors.append(f"{label}: unreadable RSS ({type(exc).__name__})")
+            continue
+        if root is None:
+            errors.append(f"{label}: unreadable RSS (not XML)")
+            continue
+        ok_feeds += 1
+        matched = 0
+        for item in root.iter("item"):
+            title = _rss_child(item, "title")
+            description = _rss_child(item, "description")
+            if not _news_matches(query, f"{title} {description}"):
+                continue
+            matched += 1
+            row = _hit("news", "cn_news", matched, title, _rss_child(item, "link"),
+                       f"{label} · {description}" if description else label,
+                       _rfc822_day(_rss_child(item, "pubDate")))
+            if row:
+                hits.append((row.published, row))
+            if matched >= n:
+                break
+    if not ok_feeds:
+        total = len(_CN_NEWS_FEEDS)
+        if blocked == total:
+            return [], "cn_news", "blocked", "; ".join(errors[:3])
+        if timeouts == total:
+            return [], "cn_news", "timeout", "; ".join(errors[:3])
+        return [], "cn_news", "error", "; ".join(errors[:3]) or "no CN feed answered"
+    hits.sort(key=lambda pair: pair[0], reverse=True)
+    out: list[VerticalHit] = []
+    seen: set[str] = set()
+    for _published, row in hits:
+        if row.url in seen:
+            continue
+        seen.add(row.url)
+        row.rank = len(out) + 1
+        out.append(row)
+        if len(out) >= n:
+            break
+    return out, "cn_news", ("ok" if out else "empty"), ""
 
 
 async def _search_stackexchange(query: str, n: int, page: int, region: str,
@@ -849,21 +996,15 @@ async def _search_crates(query: str, n: int, page: int, region: str,
     return ([row] if row else []), "crates", ("ok" if row else "empty"), ""
 
 
-async def _search_go(query: str, n: int, page: int, region: str,
-                     language: Optional[str], timeout: float,
-                     fetch: Optional[Fetcher]):
-    name, status, error = _package_name(query, "Go", allow_slash=True)
-    if status:
-        return [], "go", status, error
-    if "/" not in name:
-        return [], "go", "empty", (
-            "Go modules need a full path (e.g. github.com/owner/repo)")
-    url = "https://proxy.golang.org/" + quote(name, safe="/-._~") + "/@latest"
-    status_code, body = await _get(url, {"Accept": "application/json"}, timeout, fetch)
-    if status_code in (404, 410):
-        return [], "go", "empty", f"no module named {name!r} on the Go proxy"
-    if status_code != 200:
-        return [], "go", *_http_error(status_code)
+_GO_PROXIES = (
+    "https://proxy.golang.org",
+    "https://goproxy.cn",
+    "https://goproxy.io",
+    "https://mirrors.aliyun.com/goproxy",
+)
+
+
+def _go_parse(name: str, body: bytes):
     try:
         data = json.loads(body)
     except Exception as exc:
@@ -875,6 +1016,64 @@ async def _search_go(query: str, n: int, page: int, region: str,
                f"https://pkg.go.dev/{name}",
                " · ".join(bit for bit in bits if bit), published)
     return ([row] if row else []), "go", ("ok" if row else "empty"), ""
+
+
+def _go_failure(name: str, answers: list[tuple[int, bytes]]):
+    if answers and all(status in (404, 410) for status, _ in answers):
+        return [], "go", "empty", f"no module named {name!r} on the Go proxy"
+    status_code = answers[-1][0] if answers else 0
+    return [], "go", *_http_error(status_code)
+
+
+async def _search_go(query: str, n: int, page: int, region: str,
+                     language: Optional[str], timeout: float,
+                     fetch: Optional[Fetcher]):
+    name, status, error = _package_name(query, "Go", allow_slash=True)
+    if status:
+        return [], "go", status, error
+    if "/" not in name:
+        return [], "go", "empty", (
+            "Go modules need a full path (e.g. github.com/owner/repo)")
+    path = quote(name, safe="/-._~") + "/@latest"
+    headers = {"Accept": "application/json"}
+    if fetch is not None:
+        answers: list[tuple[int, bytes]] = []
+        for base in _GO_PROXIES:
+            status_code, body = await _get(
+                f"{base}/{path}", headers, timeout, fetch)
+            if status_code == 200:
+                return _go_parse(name, body)
+            answers.append((status_code, body))
+        return _go_failure(name, answers)
+
+    async def _ask(base: str):
+        return await _get(f"{base}/{path}", headers, timeout, None)
+
+    # 无 VPN 时 proxy.golang.org 可能一直挂到 timeout；四个公共代理并发问，
+    # 谁先给出 200 就用谁，其余立刻取消。
+    tasks = [asyncio.create_task(_ask(base)) for base in _GO_PROXIES]
+    answers: list[tuple[int, bytes]] = []
+    last_exc: Optional[BaseException] = None
+    try:
+        for fut in asyncio.as_completed(tasks):
+            try:
+                status_code, body = await fut
+            except Exception as exc:  # noqa: BLE001 - 换下一家代理
+                last_exc = exc
+                continue
+            if status_code == 200:
+                return _go_parse(name, body)
+            answers.append((status_code, body))
+    finally:
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+    if answers:
+        return _go_failure(name, answers)
+    if last_exc is not None:
+        raise last_exc
+    return [], "go", "error", "no Go proxy answered"
 
 
 async def _search_rubygems(query: str, n: int, page: int, region: str,
@@ -1083,10 +1282,12 @@ async def _search_repo(query: str, n: int, page: int, region: str,
 
 
 #: 每个 kind 的后端列表，第一个是 `search_one` 直接问的那一个。`academic` 有
-#: 三个后端（arXiv + Crossref + OpenAlex），`news` 与 `community` 各两个，
-#: `package` 有七个 registry —— 其余 kind 是一对一。
+#: 三个后端（arXiv + Crossref + OpenAlex），`news` 有三个（GDELT + Bing News
+#: + 国内 RSS），`community` 有两个，`package` 有七个 registry —— 其余 kind
+#: 是一对一。
 _KIND_ADAPTERS: dict[str, tuple[tuple[str, "Adapter"], ...]] = {
-    "news": (("gdelt", _search_gdelt), ("bing_news", _search_bing_news)),
+    "news": (("gdelt", _search_gdelt), ("bing_news", _search_bing_news),
+             ("cn_news", _search_cn_news)),
     "academic": (("arxiv", _search_arxiv), ("crossref", _search_crossref),
                  ("openalex", _search_openalex)),
     "qa": (("stackexchange", _search_stackexchange),),

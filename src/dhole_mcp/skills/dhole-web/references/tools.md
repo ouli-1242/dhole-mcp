@@ -235,7 +235,8 @@ back as the `reference` **vertical source** below (Wikipedia's search API), not 
 a general web engine — they still do not count as an index family.
 
 **Vertical sources** (`sources=`): eight keyless APIs beside the web pool —
-`news` (GDELT DOC 2.0 + Bing News RSS), `academic` (arXiv Atom + Crossref +
+`news` (GDELT DOC 2.0 + Bing News RSS + CN RSS feeds: IT之家 / 36氪 / 少数派 /
+钛媒体, filtered client-side to the first page), `academic` (arXiv Atom + Crossref +
 OpenAlex), `qa` (Stack Exchange / Stack Overflow), `code` (GitHub **repository**
 search, sorted by stars), `community` (Hacker News via Algolia + Reddit via the
 PullPush archive), `package` (npm / PyPI / crates.io / Go proxy / RubyGems /
@@ -246,7 +247,7 @@ and `engines=` is then refused because there is no web pool to narrow. They are
 **not web index families**: a vertical row carries an **empty** `engines_consensus`
 and never raises the `x of N` count, because "arXiv agrees with arXiv" is not
 corroboration. `source` names the backend that answered (`arxiv` / `crossref` /
-`openalex` / `gdelt` / `bing_news` / `stackexchange` / `github` / `github_repo` /
+`openalex` / `gdelt` / `bing_news` / `cn_news` / `stackexchange` / `github` / `github_repo` /
 `hackernews` / `reddit` / `npm` / `pypi` / `crates` / `go` / `rubygems` / `nuget` /
 `packagist` / `wikipedia`), and `source_detail` is one row per backend asked:
 `{source, backend, status, count, delivered, duration_ms, error?}` with `status`

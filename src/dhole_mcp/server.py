@@ -347,7 +347,7 @@ from dhole_mcp.params import (  # noqa: F401
 )
 from dhole_mcp.audit import _audit_event, _log_query, _log_tool_call, _result_error
 from dhole_mcp.extractor import _is_xml_content_type
-from dhole_mcp.wire import (_call_result, _wire_json, _wire_result,
+from dhole_mcp.wire import (_call_result, _text_block, _wire_json, _wire_result,
                             _wire_scalar)
 # 17.0 B6 第四刀：按次调用的上下文搬进 context.py。server 读的还是同一批对象
 # （ContextVar 是对象，跨模块 .get()/.set() 命中同一份状态），tests 里那些
@@ -12871,8 +12871,6 @@ class MasterFetchServer:
         - (content_list, structured_dict) for tools with structured output
         - content_list for tools with mixed content (e.g. screenshot with ImageContent)
         """
-        from mcp.types import TextContent
-
         # R02-004：wire 上带了 timeout= 就是显式预算——learned ceiling 让位
         # （_http_tier_budget 读这一位）。默认预算不置位。
         _TIMEOUT_EXPLICIT.set(bool(args) and "timeout" in args)
@@ -13154,7 +13152,7 @@ class MasterFetchServer:
                                               blank_positions=_blank_url_split(
                                                   args.get("urls") or [])[1])}
             text, compact = _wire_json(payload)
-            return [TextContent(type="text", text=text)], compact
+            return [_text_block(text)], compact
 
         elif name == "sys_guide":
             # A bare text channel rather than _wire_result: putting markdown
@@ -13162,7 +13160,7 @@ class MasterFetchServer:
             # field to read. The document is the answer, so it rides as text.
             text = await self.sys_guide(topic=args.get("topic", "") or "",
                                         section=args.get("section", "") or "")
-            return [TextContent(type="text", text=text)]
+            return [_text_block(text)]
 
         else:
             # 这句话从前是 `ValueError("Unknown tool: …")` —— 名册那句的第二位作者，而它说的

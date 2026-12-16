@@ -222,11 +222,12 @@ def _run_tool(name: str, args: dict) -> dict | str:
     import asyncio
 
     from dhole_mcp.context import _arg_notes_scope
+    from dhole_mcp.wire import plain_content_blocks
 
     srv = MasterFetchServer()
 
     async def _call():
-        with _arg_notes_scope():
+        with _arg_notes_scope(), plain_content_blocks():
             return await srv._dispatch(name, args)
 
     result = asyncio.run(_call())

@@ -11,6 +11,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import json
 from typing import Optional
 
@@ -351,6 +353,53 @@ def _wire_dump(obj) -> dict:
     return obj
 
 
+# CLI 只读结构化第二项，丢掉的 content 不必为导入 mcp.types 付约 1 秒的启动税；
+# 在这个上下文里用只带 type/text（或 type/data/mime_type）的轻量块，MCP 线上路径不变。
+_PLAIN_CONTENT: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "_wire_plain_content", default=False)
+
+
+class _PlainTextContent:
+    __slots__ = ("type", "text")
+
+    def __init__(self, text: str) -> None:
+        self.type = "text"
+        self.text = text
+
+
+class _PlainImageContent:
+    __slots__ = ("type", "data", "mime_type")
+
+    def __init__(self, data: str, mime_type: str) -> None:
+        self.type = "image"
+        self.data = data
+        self.mime_type = mime_type
+
+
+@contextlib.contextmanager
+def plain_content_blocks():
+    """在 CLI 的一次工具调用里改用轻量内容块。"""
+    token = _PLAIN_CONTENT.set(True)
+    try:
+        yield
+    finally:
+        _PLAIN_CONTENT.reset(token)
+
+
+def _text_block(text: str):
+    if _PLAIN_CONTENT.get():
+        return _PlainTextContent(text)
+    from mcp.types import TextContent
+    return TextContent(type="text", text=text)
+
+
+def _image_block(data: str, mime_type: str):
+    if _PLAIN_CONTENT.get():
+        return _PlainImageContent(data, mime_type)
+    from mcp.types import ImageContent
+    return ImageContent(type="image", data=data, mime_type=mime_type)
+
+
 def _wire_result(obj, images: Optional[list] = None) -> tuple:
     """每次工具调用返回的 (content_list, structured_dict) 二元组。
 
@@ -358,16 +407,14 @@ def _wire_result(obj, images: Optional[list] = None) -> tuple:
     前置：文本通道保留完整 JSON 载荷，像素并排同行，于是多模态客户端能看到它们，
     而 base64 不必流经 JSON 本身。
     """
-    from mcp.types import ImageContent, TextContent
     text, payload = _wire_json(obj)
     content: list = []
     for img in (images or []):
         data = (img or {}).get("data")
         if data:
-            content.append(ImageContent(
-                type="image", data=data,
-                mime_type=(img or {}).get("mime_type", "image/png")))
-    content.append(TextContent(type="text", text=text))
+            content.append(_image_block(
+                data, (img or {}).get("mime_type", "image/png")))
+    content.append(_text_block(text))
     return content, payload
 
 

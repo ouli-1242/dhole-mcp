@@ -50,6 +50,7 @@ VERTICAL_TIMEOUT = 12.0
 VERTICAL_PROBES = {
     ("news", "gdelt"): "climate change",
     ("news", "bing_news"): "technology",
+    ("news", "cn_news"): "AI",
     ("academic", "arxiv"): "Attention Is All You Need",
     ("academic", "crossref"): "Attention Is All You Need",
     ("academic", "openalex"): "Attention Is All You Need",

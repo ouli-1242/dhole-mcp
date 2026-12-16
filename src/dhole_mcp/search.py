@@ -86,6 +86,12 @@ def load_attempts() -> int:
     return _load_attempts()
 
 
+def model_present() -> bool:
+    """盘上是否已有当前重排器模型的完整文件（不会触发下载）。"""
+    from dhole_mcp.reranker import model_present as _model_present
+    return _model_present()
+
+
 def last_attempt_ms() -> float:
     """How many milliseconds the last reranker load/download attempt took.
 
@@ -154,6 +160,10 @@ async def _warm_reranker_within_budget(task: asyncio.Task) -> bool:
         if not task.cancelled():
             task.exception()  # mark retrieved; ensure_reranker never raises
         return True
+    if not model_present():
+        # 盘上没有模型：这次加载只能是一次 278MB 下载，等待它只会在每次冷 CLI
+        # 搜索里白付满 RERANK_WARM_WAIT_S（实测 3s）；下载留在后台继续。
+        return False
     try:
         # shield: a timeout must cancel the WAIT, never the load/download itself.
         await asyncio.wait_for(asyncio.shield(task), RERANK_WARM_WAIT_S)
@@ -464,7 +474,7 @@ class SearchResult(BaseModel):
                      "invented - it is exactly what the engine handed. Absent = this row "
                      "carries a headline that is not its own address."))
     snippet: str = Field(default="", description="Result snippet from the engine")
-    source: str = Field(default="", description="Backend(s) that returned this result. Web backends are the engine names in DEFAULT_ENGINES plus keyed engines; vertical sources add arxiv/crossref/openalex/gdelt/bing_news/stackexchange/github/hackernews/reddit/github_repo/npm/pypi/crates/go/rubygems/nuget/packagist/wikipedia when sources= named them. Multiple = more than one backend returned the URL (cross-backend for web, cross-source when a vertical and a web row deduped).")
+    source: str = Field(default="", description="Backend(s) that returned this result. Web backends are the engine names in DEFAULT_ENGINES plus keyed engines; vertical sources add arxiv/crossref/openalex/gdelt/bing_news/cn_news/stackexchange/github/hackernews/reddit/github_repo/npm/pypi/crates/go/rubygems/nuget/packagist/wikipedia when sources= named them. Multiple = more than one backend returned the URL (cross-backend for web, cross-source when a vertical and a web row deduped).")
     position: int = Field(default=0, description="1-indexed rank after merge + rerank")
     relevance_score: float = Field(default=0.0, description="0.0-1.0 relevance to the query, NORMALIZED WITHIN THIS ROUND (min-max over the returned set, then boosted by cross-backend consensus). Read it as a seat, not as a verdict: the best row of a set where nothing is relevant is 1.0 by construction, and when every score is identical they all normalize to 1.0. `relevance_raw` is the number that can say 'this one is off-topic'.")
     # S2：badge 的原料必须和 badge 一起端出去。调用方拿着 `fetch_relevance` 只能信或
@@ -571,8 +581,8 @@ class SearchResponseModel(RefusalHandle):
     # 阶梯交的，why 是引擎层已经写好的那句（冷却还剩几秒 / HTTP 几几几 / 被谁取消 /
     # 页面有容器而解析出 0 条）。它们此前只活在这个进程里，从未上过线。
     engine_detail: list[dict] = Field(default=[], description="Per-engine account of THIS round, one row per engine asked: {name, family, status, verdict, why, duration_ms?}. `status` is the raw upstream token (ok / empty / blocked / circuit_open / timeout / error:.. / init_error:.. / no_key:.. / preempted); `family` is the index family the engine sits on (bing, bing_global and duckduckgo share the bing index, so three engines can be one family); `verdict` is the pool's yield verdict for this round (healthy / blocked / not_asked / parser_drift / parser_suspect / filtered_out / upstream_empty / unknown_empty / timeout / unreachable / not_instrumented / stale); `duration_ms` = this engine's wall clock, absent = never answered, unobserved; `why` names the concrete reason for THAT row this round - seconds left on a cooldown, the HTTP code that ate the page, the 8 result containers that parsed into 0 usable rows (`filtered_out` instead names usable rows the engine's OWN post-filter dropped - not a parser fix). The four bucket lists stay the vocabulary for WHO; this says WHY, because blocked / cancelled / region-gated / parser-broken have mutually exclusive fixes.")
-    sources_used: list[str] = Field(default=[], description="Vertical backends that returned at least one candidate row this round: arxiv | crossref | openalex | gdelt | bing_news | stackexchange | github | github_repo | hackernews | reddit | npm | pypi | crates | go | rubygems | nuget | packagist | wikipedia. A backend listed here may still have delivered 0 rows to `results` - read `delivered` in source_detail for that. Empty = no vertical source was asked, or every one of them returned nothing. These are NOT web index families and never contribute to engines_consensus.")
-    source_detail: list[dict] = Field(default=[], description="One row per vertical source this call asked, whether it answered or not: {source, backend, status, count, delivered, duration_ms, error?}. source is the kind you named (news|academic|qa|code|community|package|repo|reference), backend is the concrete API (gdelt|bing_news|arxiv|crossref|openalex|stackexchange|github|github_repo|hackernews|reddit|npm|pypi|crates|go|rubygems|nuget|packagist|wikipedia), status is ok|empty|not_found|bad_query|blocked|timeout|error. `count` is candidate rows left AFTER the site/exact-date filters (before the max_results cap); `delivered` is how many of them are in this response's `results`. A source that returned nothing still has a row here - 'I asked and it was empty' must not look like 'I never asked'.")
+    sources_used: list[str] = Field(default=[], description="Vertical backends that returned at least one candidate row this round: arxiv | crossref | openalex | gdelt | bing_news | cn_news | stackexchange | github | github_repo | hackernews | reddit | npm | pypi | crates | go | rubygems | nuget | packagist | wikipedia. A backend listed here may still have delivered 0 rows to `results` - read `delivered` in source_detail for that. Empty = no vertical source was asked, or every one of them returned nothing. These are NOT web index families and never contribute to engines_consensus.")
+    source_detail: list[dict] = Field(default=[], description="One row per vertical source this call asked, whether it answered or not: {source, backend, status, count, delivered, duration_ms, error?}. source is the kind you named (news|academic|qa|code|community|package|repo|reference), backend is the concrete API (gdelt|bing_news|cn_news|arxiv|crossref|openalex|stackexchange|github|github_repo|hackernews|reddit|npm|pypi|crates|go|rubygems|nuget|packagist|wikipedia), status is ok|empty|not_found|bad_query|blocked|timeout|error. `count` is candidate rows left AFTER the site/exact-date filters (before the max_results cap); `delivered` is how many of them are in this response's `results`. A source that returned nothing still has a row here - 'I asked and it was empty' must not look like 'I never asked'.")
     sort_applied: str = Field(default="", description="relevance|newest. Empty = the default relevance order. 'newest' orders rows that state a publish day newest-first; rows with no usable date keep their relative order after every dated row. Read this when the order looks unlike relevance - it is a caller choice, not a ranking change.")
     # 期5.3：`consensus_basis` 那颗 token 从此带得出分母。三个数的出处都是 _family_tally。
     families_answered_of_asked: str = Field(default="", description="How many independent index families ANSWERED over how many were ASKED this round ('2 of 6'; '1 of 6 asked, 4 could answer' when whole families were cancelled before they got the chance - the parenthetical is the row-level consensus denominator, which excludes families that never got to speak). This is the count behind `consensus_basis`: 'degraded_pool' beside '1 of 6' says how thin the round was, instead of leaving 'degraded' to mean anything from one engine on cooldown to the whole pool refusing. A low number here is NOT disagreement between engines; disagreement is what a per-row '1 of N' with N>1 means.")

@@ -1,5 +1,5 @@
 {
- "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+ "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
  "release_ready": false,
  "pending": [
   {
@@ -15,11 +15,6 @@
   {
    "channel": "news",
    "action": "gdelt",
-   "reason": "blocked"
-  },
-  {
-   "channel": "package",
-   "action": "go",
    "reason": "timeout"
   },
   {
@@ -71,12 +66,12 @@
    "method": "live",
    "backend": "arxiv",
    "item_count": 5,
-   "at": "2026-12-16T04:50:53+00:00",
+   "at": "2026-12-16T13:01:54+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 3979
+   "elapsed_ms": 4566
   },
   {
    "channel": "academic",
@@ -84,12 +79,12 @@
    "method": "live",
    "backend": "crossref",
    "item_count": 5,
-   "at": "2026-12-16T04:50:56+00:00",
+   "at": "2026-12-16T13:02:00+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 2752
+   "elapsed_ms": 6039
   },
   {
    "channel": "academic",
@@ -97,12 +92,12 @@
    "method": "live",
    "backend": "openalex",
    "item_count": 5,
-   "at": "2026-12-16T04:50:58+00:00",
+   "at": "2026-12-16T13:02:05+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 2789
+   "elapsed_ms": 5310
   },
   {
    "channel": "code",
@@ -110,12 +105,12 @@
    "method": "live",
    "backend": "github",
    "item_count": 5,
-   "at": "2026-12-16T04:51:01+00:00",
+   "at": "2026-12-16T13:02:13+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 1065
+   "elapsed_ms": 4510
   },
   {
    "channel": "community",
@@ -123,12 +118,12 @@
    "method": "live",
    "backend": "hackernews",
    "item_count": 5,
-   "at": "2026-12-16T04:51:03+00:00",
+   "at": "2026-12-16T13:02:18+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 1888
+   "elapsed_ms": 4886
   },
   {
    "channel": "community",
@@ -136,12 +131,12 @@
    "method": "live",
    "backend": "reddit",
    "item_count": 0,
-   "at": "2026-12-16T04:51:15+00:00",
+   "at": "2026-12-16T13:02:32+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": false,
    "error": "timeout",
-   "elapsed_ms": 12666
+   "elapsed_ms": 14002
   },
   {
    "channel": "news",
@@ -149,12 +144,25 @@
    "method": "live",
    "backend": "bing_news",
    "item_count": 0,
-   "at": "2026-12-16T04:50:49+00:00",
+   "at": "2026-12-16T13:01:45+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": false,
    "error": "error",
-   "elapsed_ms": 821
+   "elapsed_ms": 4880
+  },
+  {
+   "channel": "news",
+   "action": "cn_news",
+   "method": "live",
+   "backend": "cn_news",
+   "item_count": 5,
+   "at": "2026-12-16T13:01:49+00:00",
+   "os": "Windows",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 4235
   },
   {
    "channel": "news",
@@ -162,12 +170,12 @@
    "method": "live",
    "backend": "gdelt",
    "item_count": 0,
-   "at": "2026-12-16T04:50:48+00:00",
+   "at": "2026-12-16T13:01:40+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": false,
-   "error": "blocked",
-   "elapsed_ms": 13083
+   "error": "timeout",
+   "elapsed_ms": 3541
   },
   {
    "channel": "package",
@@ -175,25 +183,25 @@
    "method": "live",
    "backend": "crates",
    "item_count": 1,
-   "at": "2026-12-16T04:51:26+00:00",
+   "at": "2026-12-16T13:02:44+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 2094
+   "elapsed_ms": 4222
   },
   {
    "channel": "package",
    "action": "go",
    "method": "live",
    "backend": "go",
-   "item_count": 0,
-   "at": "2026-12-16T04:51:39+00:00",
+   "item_count": 1,
+   "at": "2026-12-16T13:02:47+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
-   "passed": false,
-   "error": "timeout",
-   "elapsed_ms": 12292
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 3924
   },
   {
    "channel": "package",
@@ -201,12 +209,12 @@
    "method": "live",
    "backend": "npm",
    "item_count": 1,
-   "at": "2026-12-16T04:51:23+00:00",
+   "at": "2026-12-16T13:02:38+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 7810
+   "elapsed_ms": 5925
   },
   {
    "channel": "package",
@@ -214,12 +222,12 @@
    "method": "live",
    "backend": "nuget",
    "item_count": 1,
-   "at": "2026-12-16T04:51:41+00:00",
+   "at": "2026-12-16T13:02:55+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 1494
+   "elapsed_ms": 3375
   },
   {
    "channel": "package",
@@ -227,12 +235,12 @@
    "method": "live",
    "backend": "packagist",
    "item_count": 1,
-   "at": "2026-12-16T04:51:43+00:00",
+   "at": "2026-12-16T13:03:00+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 1501
+   "elapsed_ms": 4221
   },
   {
    "channel": "package",
@@ -240,12 +248,12 @@
    "method": "live",
    "backend": "pypi",
    "item_count": 1,
-   "at": "2026-12-16T04:51:24+00:00",
+   "at": "2026-12-16T13:02:39+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 1151
+   "elapsed_ms": 1367
   },
   {
    "channel": "package",
@@ -253,12 +261,12 @@
    "method": "live",
    "backend": "rubygems",
    "item_count": 1,
-   "at": "2026-12-16T04:51:40+00:00",
+   "at": "2026-12-16T13:02:52+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 1043
+   "elapsed_ms": 4617
   },
   {
    "channel": "qa",
@@ -266,12 +274,12 @@
    "method": "live",
    "backend": "stackexchange",
    "item_count": 5,
-   "at": "2026-12-16T04:51:00+00:00",
+   "at": "2026-12-16T13:02:09+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 1183
+   "elapsed_ms": 3353
   },
   {
    "channel": "reference",
@@ -279,12 +287,12 @@
    "method": "live",
    "backend": "wikipedia",
    "item_count": 0,
-   "at": "2026-12-16T04:51:57+00:00",
+   "at": "2026-12-16T13:03:16+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": false,
    "error": "timeout",
-   "elapsed_ms": 12473
+   "elapsed_ms": 12443
   },
   {
    "channel": "repo",
@@ -292,25 +300,25 @@
    "method": "live",
    "backend": "github_repo",
    "item_count": 1,
-   "at": "2026-12-16T04:51:45+00:00",
+   "at": "2026-12-16T13:03:04+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 2214
+   "elapsed_ms": 4113
   },
   {
    "channel": "search",
    "action": "baidu",
    "method": "live",
    "backend": "baidu",
-   "item_count": 7,
-   "at": "2026-12-16T04:50:14+00:00",
+   "item_count": 4,
+   "at": "2026-12-16T13:00:57+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 860
+   "elapsed_ms": 2787
   },
   {
    "channel": "search",
@@ -318,12 +326,12 @@
    "method": "live",
    "backend": "bing",
    "item_count": 5,
-   "at": "2026-12-16T04:49:55+00:00",
+   "at": "2026-12-16T13:00:35+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 642
+   "elapsed_ms": 3662
   },
   {
    "channel": "search",
@@ -331,12 +339,12 @@
    "method": "live",
    "backend": "bing_global",
    "item_count": 0,
-   "at": "2026-12-16T04:50:17+00:00",
+   "at": "2026-12-16T13:01:09+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": false,
    "error": "empty",
-   "elapsed_ms": 1922
+   "elapsed_ms": 3970
   },
   {
    "channel": "search",
@@ -344,12 +352,12 @@
    "method": "live",
    "backend": "brave",
    "item_count": 0,
-   "at": "2026-12-16T04:50:10+00:00",
+   "at": "2026-12-16T13:00:51+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": false,
    "error": "timeout",
-   "elapsed_ms": 15009
+   "elapsed_ms": 16014
   },
   {
    "channel": "search",
@@ -357,12 +365,12 @@
    "method": "live",
    "backend": "duckduckgo",
    "item_count": 0,
-   "at": "2026-12-16T04:49:54+00:00",
+   "at": "2026-12-16T13:00:31+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": false,
    "error": "timeout",
-   "elapsed_ms": 15009
+   "elapsed_ms": 16057
   },
   {
    "channel": "search",
@@ -370,12 +378,12 @@
    "method": "live",
    "backend": "marginalia",
    "item_count": 0,
-   "at": "2026-12-16T04:50:34+00:00",
+   "at": "2026-12-16T13:01:31+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": false,
    "error": "empty",
-   "elapsed_ms": 1754
+   "elapsed_ms": 5732
   },
   {
    "channel": "search",
@@ -383,12 +391,12 @@
    "method": "live",
    "backend": "seznam",
    "item_count": 10,
-   "at": "2026-12-16T04:50:35+00:00",
+   "at": "2026-12-16T13:01:35+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 1305
+   "elapsed_ms": 3751
   },
   {
    "channel": "search",
@@ -396,12 +404,12 @@
    "method": "live",
    "backend": "shenma",
    "item_count": 0,
-   "at": "2026-12-16T04:50:35+00:00",
+   "at": "2026-12-16T13:01:37+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": false,
    "error": "blocked",
-   "elapsed_ms": 148
+   "elapsed_ms": 2108
   },
   {
    "channel": "search",
@@ -409,12 +417,12 @@
    "method": "live",
    "backend": "so360",
    "item_count": 1,
-   "at": "2026-12-16T04:50:15+00:00",
+   "at": "2026-12-16T13:01:01+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 361
+   "elapsed_ms": 4511
   },
   {
    "channel": "search",
@@ -422,12 +430,12 @@
    "method": "live",
    "backend": "sogou",
    "item_count": 0,
-   "at": "2026-12-16T04:50:15+00:00",
+   "at": "2026-12-16T13:01:05+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": false,
    "error": "blocked",
-   "elapsed_ms": 137
+   "elapsed_ms": 4118
   },
   {
    "channel": "search",
@@ -435,12 +443,12 @@
    "method": "live",
    "backend": "yahoo",
    "item_count": 0,
-   "at": "2026-12-16T04:50:32+00:00",
+   "at": "2026-12-16T13:01:25+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": false,
    "error": "timeout",
-   "elapsed_ms": 15009
+   "elapsed_ms": 16002
   },
   {
    "channel": "search",
@@ -448,12 +456,12 @@
    "method": "live",
    "backend": "yandex",
    "item_count": 10,
-   "at": "2026-12-16T04:50:14+00:00",
+   "at": "2026-12-16T13:00:54+00:00",
    "os": "Windows",
-   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "source_sha256": "091b3689179517c2a289ecc9578998e4f0c149f044d0386e91358408cdb7c6e5",
    "passed": true,
    "error": null,
-   "elapsed_ms": 3559
+   "elapsed_ms": 3171
   }
  ]
 }

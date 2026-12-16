@@ -2600,6 +2600,43 @@ def _normalize_url(url: str) -> str:
 
 
 # ─── 异步元搜索聚合器 ────────────────────────────────────────────────────────
+def _run_off_thread(fn: Any, *args: Any) -> asyncio.Future:
+    """在守护线程里跑阻塞的引擎调用，交回可 await 的 future。
+
+    不能用 asyncio.to_thread：被软截止 preempted 的引擎线程会活到它自己的
+    socket 超时（16s），而 asyncio.run 的 shutdown_default_executor() 会等
+    默认执行器里的每根线程结束 —— 实测无 VPN 的 CLI 搜索 5.9s 拿到结果、
+    进程 37s 才退出。守护线程不拦进程退出；MCP 服务器常驻进程行为不变。
+    """
+    loop = asyncio.get_running_loop()
+    future: asyncio.Future = loop.create_future()
+
+    def settle(setter: Any, value: Any) -> None:
+        if future.done():
+            if not future.cancelled():
+                future.exception()  # 已被取消/丢弃：取回异常，免得退出时告警
+            return
+        setter(value)
+
+    def runner() -> None:
+        try:
+            value = fn(*args)
+        except BaseException as exc:  # noqa: BLE001 - 与 to_thread 相同：交给等待方
+            try:
+                loop.call_soon_threadsafe(settle, future.set_exception, exc)
+            except RuntimeError:
+                pass  # 事件循环已关闭：进程正在退出，这个结果没人要
+        else:
+            try:
+                loop.call_soon_threadsafe(settle, future.set_result, value)
+            except RuntimeError:
+                pass
+
+    threading.Thread(target=runner, daemon=True,
+                     name="dhole-search-engine").start()
+    return future
+
+
 async def metasearch(
     query: str,
     max_results: int = 10,
@@ -2840,7 +2877,7 @@ async def metasearch(
         # 两者相差整段等待，而"这家花了多久"问的不是我们什么时候去取。
         # 被取消的那几家不记：它们没有答案，等待时长会被读成响应延迟。
         try:
-            res = await asyncio.to_thread(
+            res = await _run_off_thread(
                 eng.search, q, region, safesearch, timelimit, page,
             )
         except asyncio.CancelledError:
@@ -2866,7 +2903,7 @@ async def metasearch(
         async def _run_keyed(name=b, _eng=eng):
             q = (query_map or {}).get(name, query)
             try:
-                res = await asyncio.to_thread(_eng.search_json, q, max_results + 4, timelimit)
+                res = await _run_off_thread(_eng.search_json, q, max_results + 4, timelimit)
             except asyncio.CancelledError:
                 raise
             except BaseException:
@@ -2910,11 +2947,18 @@ async def metasearch(
             return False
         return any(tasks.get(pt) in lane_pref and not pt.done() for pt in pending)
 
+    soft_at = start + soft_deadline
     while pending and time() < deadline:
         timeout = max(0.1, deadline - time())
         if grace_until:
             # 短等到点就要收账，所以这一发的 wait 不能按硬截止睡过去。
             timeout = min(timeout, max(0.05, grace_until - time()))
+        elif len(order) >= quorum_results and time() < soft_at:
+            # 软截止到点必须醒一次：结果已经够多、但引擎数/家族数还差时，旧的
+            # wait 只在有引擎回话时才返回 —— 没引擎回话就一觉睡到硬期限（或某个
+            # 被墙引擎 16s 超时），软截止形同虚设。醒来的这一发没有新答案，
+            # 下面同一套早退判断照常跑。
+            timeout = min(timeout, max(0.05, soft_at - time()))
         try:
             done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED, timeout=timeout)
         except Exception:
@@ -2924,7 +2968,9 @@ async def metasearch(
                 # 短等用到头而第二个家族始终没来：它们是我们决定不等的，照旧记
                 # preempted（限速/超时是两回事，各自主张相反的修法）。
                 pending = await _stop_laggards(pending, reason="preempted")
-            break
+                break
+            if time() >= deadline:
+                break
         for t in done:
             _take_answer(t)
         # 早退：有足够多的引擎贡献了足够多的结果，或者在软截止后结果已经够多
