@@ -952,6 +952,8 @@ agent 技能随包分发；修掉「代理环境下抓不了本机服务」这�
 
 - **日志凭据泄漏**：重试时会把含 `user:pass@` 的代理 URL 写进日志。
 
+[17.8]: https://github.com/ouli-1242/dhole-mcp/compare/v17.7...v17.8
+
 [17.7]: https://github.com/ouli-1242/dhole-mcp/compare/v17.6...v17.7
 
 [17.6]: https://github.com/ouli-1242/dhole-mcp/compare/v17.5...v17.6
