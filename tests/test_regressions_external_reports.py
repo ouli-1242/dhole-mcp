@@ -913,14 +913,16 @@ class TestEngineState:
         just kept lying about it."""
         import json
         import time
+        from dhole_mcp import engine_yield
         path = _ms._circuit_state_file()
         with open(path, "w", encoding="utf-8") as f:
-            json.dump({"brave": time.time() - 60, "yahoo": time.time() + 600}, f)
+            json.dump(engine_yield.state_envelope(
+                {"brave": time.time() - 60, "yahoo": time.time() + 600}), f)
         _ms._load_circuit_state()
         assert list(_ms._BACKEND_HEALTH) == ["yahoo"]
         on_disk = json.load(open(path, encoding="utf-8"))
-        assert on_disk == {"yahoo": _ms._BACKEND_HEALTH["yahoo"]}
-        assert "brave" not in on_disk
+        assert on_disk["entries"] == {"yahoo": _ms._BACKEND_HEALTH["yahoo"]}
+        assert "brave" not in on_disk["entries"]
 
     def test_sweep_releases_and_persists(self, _ms):
         import json
@@ -928,7 +930,8 @@ class TestEngineState:
         _ms._BACKEND_HEALTH.update({"brave": time.time() - 1, "bing": time.time() + 300})
         assert _ms.sweep_expired_cooldowns() == 1
         assert "brave" not in _ms._BACKEND_HEALTH
-        assert "brave" not in json.load(open(_ms._circuit_state_file(), encoding="utf-8"))
+        entries = json.load(open(_ms._circuit_state_file(), encoding="utf-8"))["entries"]
+        assert "brave" not in entries
         assert _ms.cooldowns().get("bing", 0) > 290
 
     def test_reset_clears_memory_and_both_files(self, _ms):
@@ -946,8 +949,8 @@ class TestEngineState:
         assert _ms.cooldowns() == {}
         assert info["released_cooldowns"].get("brave", 0) > 0
         assert info["engines_forgotten"] == 1
-        assert json.load(open(_ms._circuit_state_file(), encoding="utf-8")) == {}
-        assert json.load(open(_ms._engine_stats_file(), encoding="utf-8")) == {}
+        assert json.load(open(_ms._circuit_state_file(), encoding="utf-8"))["entries"] == {}
+        assert json.load(open(_ms._engine_stats_file(), encoding="utf-8"))["entries"] == {}
 
     def test_snapshot_carries_cooldown_seconds(self, _ms):
         import time

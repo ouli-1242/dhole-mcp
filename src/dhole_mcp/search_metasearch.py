@@ -1928,55 +1928,71 @@ def _circuit_state_file() -> str:
 
 def _load_circuit_state() -> None:
     """从磁盘读回持久化的熔断器状态（跨重启存活）。
-    过期项丢弃。模块加载时调用一次。"""
+
+    过期项丢弃；指纹不属于当前构建的文件整份不认（见
+    :func:`engine_yield.state_fingerprint`）。模块加载时调用一次。
+    """
     global _BACKEND_HEALTH
     path = _circuit_state_file()
     try:
         if os.path.exists(path):
+            paths.ensure_no_symlink_path(path, "circuit breaker state")
             import json
-            with open(path, "r") as f:
+            with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
+            entries = engine_yield.state_payload(data)
+            if entries is None:
+                _BACKEND_HEALTH = {}
+                return
             now_ts = time()
-            # 只恢复尚未过期的项
-            _BACKEND_HEALTH = {k: v for k, v in data.items() if v > now_ts}
-            if len(_BACKEND_HEALTH) != len(data):
+            _BACKEND_HEALTH = {
+                k: float(v) for k, v in entries.items()
+                if isinstance(v, (int, float)) and not isinstance(v, bool)
+                and float(v) > now_ts
+            }
+            if len(_BACKEND_HEALTH) != len(entries):
                 # 磁盘上留着已经过期的熔断记录，内存里却已经不认它：用户（和任何
                 # 拿着这两个文件做诊断的人）读到的是"brave 在冷却"，而实际早就放行
                 # 了。读到过期项就顺手回写，让文件与内存说的同一件事。
                 _save_circuit_state()
     except Exception:
-        pass
+        _BACKEND_HEALTH = {}
 
 
 def _save_circuit_state() -> None:
     """把熔断器状态持久化到磁盘。尽力而为，从不抛异常。
-    用原子写（临时文件 + os.replace），防止并发进程写坏文件。"""
+
+    原子写（唯一临时文件 + paths.replace_file），带版本与代码指纹的信封；
+    写锁只串行化并发落盘，不合并各进程的内存快照。
+    """
     try:
         path = _circuit_state_file()
+        paths.ensure_no_symlink_path(path, "circuit breaker state")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         import json
         import tempfile
         now_ts = time()
         # 只保存未过期的项
         active = {k: v for k, v in _BACKEND_HEALTH.items() if v > now_ts}
-        # 原子写：先写临时文件再改名（防止写一半）
-        fd, tmp_path = tempfile.mkstemp(
-            dir=os.path.dirname(path), suffix=".tmp"
-        )
-        try:
-            with os.fdopen(fd, "w") as f:
-                json.dump(active, f)
-            os.replace(tmp_path, path)
-            # 收紧放在 replace 之后：mkstemp 的 0600 会被 rename 带过来，但目录
-            # 可能新建、且以后再写时目标已存在——在这里补一次才覆盖两条路径。
-            paths.harden_dir(os.path.dirname(path))
-            paths.harden_file(path)
-        except Exception:
-            # 失败时清掉临时文件
+        payload = engine_yield.state_envelope(active)
+        with paths.file_lock(path):
+            fd, tmp_path = tempfile.mkstemp(
+                dir=os.path.dirname(path), suffix=".tmp"
+            )
             try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    json.dump(payload, f)
+                paths.replace_file(tmp_path, path)
+                # 收紧放在 replace 之后：mkstemp 的 0600 会被 rename 带过来，但目录
+                # 可能新建、且以后再写时目标已存在——在这里补一次才覆盖两条路径。
+                paths.harden_dir(os.path.dirname(path))
+                paths.harden_file(path)
+            except Exception:
+                # 失败时清掉临时文件
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
     except Exception:
         pass
 
@@ -2265,16 +2281,23 @@ def _engine_stats_file() -> str:
 
 
 def _load_engine_stats() -> None:
-    """进程启动时读回历史产出统计。尽力而为，永不抛。"""
+    """进程启动时读回历史产出统计。尽力而为，永不抛。
+
+    指纹不属于当前构建的文件整份不认（见 engine_yield.state_fingerprint）。
+    """
     global _ENGINE_YIELD
     try:
         path = _engine_stats_file()
         if os.path.exists(path):
+            paths.ensure_no_symlink_path(path, "engine stats")
             import json
             with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
-            if isinstance(data, dict):
-                _ENGINE_YIELD = {k: v for k, v in data.items() if isinstance(v, dict)}
+            entries = engine_yield.state_payload(data)
+            _ENGINE_YIELD = (
+                {k: v for k, v in entries.items() if isinstance(v, dict)}
+                if entries is not None else {}
+            )
     except Exception:
         _ENGINE_YIELD = {}
 
@@ -2288,14 +2311,24 @@ def _save_engine_stats() -> None:
     _engine_stats_last_save = now
     try:
         import json
+        import tempfile
         path = _engine_stats_file()
+        paths.ensure_no_symlink_path(path, "engine stats")
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        tmp = f"{path}.tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(_ENGINE_YIELD, f)
-        os.replace(tmp, path)
-        paths.harden_dir(os.path.dirname(path))
-        paths.harden_file(path)
+        payload = engine_yield.state_envelope(_ENGINE_YIELD)
+        with paths.file_lock(path):
+            fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    json.dump(payload, f)
+                paths.replace_file(tmp, path)
+                paths.harden_dir(os.path.dirname(path))
+                paths.harden_file(path)
+            except Exception:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
     except Exception:
         pass
 

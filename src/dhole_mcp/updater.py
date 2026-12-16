@@ -221,8 +221,10 @@ def _engine_yield_row() -> tuple[str, str, bool] | None:
         path = paths.file("engine_stats.json")
         if not os.path.exists(path):
             return ("engine yield", "no data yet (run a search first)", True)
+        paths.ensure_no_symlink_path(path, "engine stats")
         with open(path, "r", encoding="utf-8") as f:
-            stats = json.load(f)
+            data = json.load(f)
+        stats = engine_yield.state_payload(data)
         if not isinstance(stats, dict) or not stats:
             return ("engine yield", "no data yet (run a search first)", True)
         import time as _t
@@ -285,17 +287,22 @@ def _engine_cooldowns() -> dict[str, float]:
         import json
         import time
 
-        from dhole_mcp import paths
+        from dhole_mcp import engine_yield, paths
         path = paths.file("circuit_breaker.json")
         if not os.path.exists(path):
             return {}
+        paths.ensure_no_symlink_path(path, "circuit breaker state")
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
+        entries = engine_yield.state_payload(data)
+        if not isinstance(entries, dict):
+            return {}
         now_ts = time.time()
         from dhole_mcp.search_engines import _INDEX_FAMILY
         known = set(_INDEX_FAMILY)
-        return {k: round(v - now_ts, 1) for k, v in data.items()
-                if k in known and isinstance(v, (int, float)) and v > now_ts}
+        return {k: round(v - now_ts, 1) for k, v in entries.items()
+                if k in known and isinstance(v, (int, float))
+                and not isinstance(v, bool) and v > now_ts}
     except Exception:
         return {}
 

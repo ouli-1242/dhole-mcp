@@ -1,0 +1,459 @@
+{
+ "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+ "release_ready": false,
+ "pending": [
+  {
+   "channel": "community",
+   "action": "reddit",
+   "reason": "timeout"
+  },
+  {
+   "channel": "news",
+   "action": "bing_news",
+   "reason": "error"
+  },
+  {
+   "channel": "news",
+   "action": "gdelt",
+   "reason": "blocked"
+  },
+  {
+   "channel": "package",
+   "action": "go",
+   "reason": "timeout"
+  },
+  {
+   "channel": "reference",
+   "action": "wikipedia",
+   "reason": "timeout"
+  },
+  {
+   "channel": "search",
+   "action": "bing_global",
+   "reason": "empty"
+  },
+  {
+   "channel": "search",
+   "action": "brave",
+   "reason": "timeout"
+  },
+  {
+   "channel": "search",
+   "action": "duckduckgo",
+   "reason": "timeout"
+  },
+  {
+   "channel": "search",
+   "action": "marginalia",
+   "reason": "empty"
+  },
+  {
+   "channel": "search",
+   "action": "shenma",
+   "reason": "blocked"
+  },
+  {
+   "channel": "search",
+   "action": "sogou",
+   "reason": "blocked"
+  },
+  {
+   "channel": "search",
+   "action": "yahoo",
+   "reason": "timeout"
+  }
+ ],
+ "waived": [],
+ "results": [
+  {
+   "channel": "academic",
+   "action": "arxiv",
+   "method": "live",
+   "backend": "arxiv",
+   "item_count": 5,
+   "at": "2026-12-16T04:50:53+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 3979
+  },
+  {
+   "channel": "academic",
+   "action": "crossref",
+   "method": "live",
+   "backend": "crossref",
+   "item_count": 5,
+   "at": "2026-12-16T04:50:56+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 2752
+  },
+  {
+   "channel": "academic",
+   "action": "openalex",
+   "method": "live",
+   "backend": "openalex",
+   "item_count": 5,
+   "at": "2026-12-16T04:50:58+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 2789
+  },
+  {
+   "channel": "code",
+   "action": "github",
+   "method": "live",
+   "backend": "github",
+   "item_count": 5,
+   "at": "2026-12-16T04:51:01+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 1065
+  },
+  {
+   "channel": "community",
+   "action": "hackernews",
+   "method": "live",
+   "backend": "hackernews",
+   "item_count": 5,
+   "at": "2026-12-16T04:51:03+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 1888
+  },
+  {
+   "channel": "community",
+   "action": "reddit",
+   "method": "live",
+   "backend": "reddit",
+   "item_count": 0,
+   "at": "2026-12-16T04:51:15+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": false,
+   "error": "timeout",
+   "elapsed_ms": 12666
+  },
+  {
+   "channel": "news",
+   "action": "bing_news",
+   "method": "live",
+   "backend": "bing_news",
+   "item_count": 0,
+   "at": "2026-12-16T04:50:49+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": false,
+   "error": "error",
+   "elapsed_ms": 821
+  },
+  {
+   "channel": "news",
+   "action": "gdelt",
+   "method": "live",
+   "backend": "gdelt",
+   "item_count": 0,
+   "at": "2026-12-16T04:50:48+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": false,
+   "error": "blocked",
+   "elapsed_ms": 13083
+  },
+  {
+   "channel": "package",
+   "action": "crates",
+   "method": "live",
+   "backend": "crates",
+   "item_count": 1,
+   "at": "2026-12-16T04:51:26+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 2094
+  },
+  {
+   "channel": "package",
+   "action": "go",
+   "method": "live",
+   "backend": "go",
+   "item_count": 0,
+   "at": "2026-12-16T04:51:39+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": false,
+   "error": "timeout",
+   "elapsed_ms": 12292
+  },
+  {
+   "channel": "package",
+   "action": "npm",
+   "method": "live",
+   "backend": "npm",
+   "item_count": 1,
+   "at": "2026-12-16T04:51:23+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 7810
+  },
+  {
+   "channel": "package",
+   "action": "nuget",
+   "method": "live",
+   "backend": "nuget",
+   "item_count": 1,
+   "at": "2026-12-16T04:51:41+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 1494
+  },
+  {
+   "channel": "package",
+   "action": "packagist",
+   "method": "live",
+   "backend": "packagist",
+   "item_count": 1,
+   "at": "2026-12-16T04:51:43+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 1501
+  },
+  {
+   "channel": "package",
+   "action": "pypi",
+   "method": "live",
+   "backend": "pypi",
+   "item_count": 1,
+   "at": "2026-12-16T04:51:24+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 1151
+  },
+  {
+   "channel": "package",
+   "action": "rubygems",
+   "method": "live",
+   "backend": "rubygems",
+   "item_count": 1,
+   "at": "2026-12-16T04:51:40+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 1043
+  },
+  {
+   "channel": "qa",
+   "action": "stackexchange",
+   "method": "live",
+   "backend": "stackexchange",
+   "item_count": 5,
+   "at": "2026-12-16T04:51:00+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 1183
+  },
+  {
+   "channel": "reference",
+   "action": "wikipedia",
+   "method": "live",
+   "backend": "wikipedia",
+   "item_count": 0,
+   "at": "2026-12-16T04:51:57+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": false,
+   "error": "timeout",
+   "elapsed_ms": 12473
+  },
+  {
+   "channel": "repo",
+   "action": "github_repo",
+   "method": "live",
+   "backend": "github_repo",
+   "item_count": 1,
+   "at": "2026-12-16T04:51:45+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 2214
+  },
+  {
+   "channel": "search",
+   "action": "baidu",
+   "method": "live",
+   "backend": "baidu",
+   "item_count": 7,
+   "at": "2026-12-16T04:50:14+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 860
+  },
+  {
+   "channel": "search",
+   "action": "bing",
+   "method": "live",
+   "backend": "bing",
+   "item_count": 5,
+   "at": "2026-12-16T04:49:55+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 642
+  },
+  {
+   "channel": "search",
+   "action": "bing_global",
+   "method": "live",
+   "backend": "bing_global",
+   "item_count": 0,
+   "at": "2026-12-16T04:50:17+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": false,
+   "error": "empty",
+   "elapsed_ms": 1922
+  },
+  {
+   "channel": "search",
+   "action": "brave",
+   "method": "live",
+   "backend": "brave",
+   "item_count": 0,
+   "at": "2026-12-16T04:50:10+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": false,
+   "error": "timeout",
+   "elapsed_ms": 15009
+  },
+  {
+   "channel": "search",
+   "action": "duckduckgo",
+   "method": "live",
+   "backend": "duckduckgo",
+   "item_count": 0,
+   "at": "2026-12-16T04:49:54+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": false,
+   "error": "timeout",
+   "elapsed_ms": 15009
+  },
+  {
+   "channel": "search",
+   "action": "marginalia",
+   "method": "live",
+   "backend": "marginalia",
+   "item_count": 0,
+   "at": "2026-12-16T04:50:34+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": false,
+   "error": "empty",
+   "elapsed_ms": 1754
+  },
+  {
+   "channel": "search",
+   "action": "seznam",
+   "method": "live",
+   "backend": "seznam",
+   "item_count": 10,
+   "at": "2026-12-16T04:50:35+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 1305
+  },
+  {
+   "channel": "search",
+   "action": "shenma",
+   "method": "live",
+   "backend": "shenma",
+   "item_count": 0,
+   "at": "2026-12-16T04:50:35+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": false,
+   "error": "blocked",
+   "elapsed_ms": 148
+  },
+  {
+   "channel": "search",
+   "action": "so360",
+   "method": "live",
+   "backend": "so360",
+   "item_count": 1,
+   "at": "2026-12-16T04:50:15+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 361
+  },
+  {
+   "channel": "search",
+   "action": "sogou",
+   "method": "live",
+   "backend": "sogou",
+   "item_count": 0,
+   "at": "2026-12-16T04:50:15+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": false,
+   "error": "blocked",
+   "elapsed_ms": 137
+  },
+  {
+   "channel": "search",
+   "action": "yahoo",
+   "method": "live",
+   "backend": "yahoo",
+   "item_count": 0,
+   "at": "2026-12-16T04:50:32+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": false,
+   "error": "timeout",
+   "elapsed_ms": 15009
+  },
+  {
+   "channel": "search",
+   "action": "yandex",
+   "method": "live",
+   "backend": "yandex",
+   "item_count": 10,
+   "at": "2026-12-16T04:50:14+00:00",
+   "os": "Windows",
+   "source_sha256": "040072fb8472433bca87442f09c2c33b0c52476160ac3bcd8eed66bdc74ee9df",
+   "passed": true,
+   "error": null,
+   "elapsed_ms": 3559
+  }
+ ]
+}

@@ -23,6 +23,9 @@ tests/test_one_engines_yield_verdict_has_one_author.py 钉住 —— 判据新�
 
 from __future__ import annotations
 
+import hashlib
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 MIN_SAMPLES_FOR_BASELINE = 8   # 少于此数不下"这引擎平时有多少产出"的结论
@@ -167,3 +170,52 @@ def _as_float(value: Any, default: float) -> float:
         return float(value)  # type: ignore[arg-type]
     except (TypeError, ValueError):
         return default
+
+
+# ─── 状态指纹：熔断与产出统计只对写下它的那份构建成立 ─────────────────────────
+# 冷却与产出统计都是"上一版代码的观测"。升级后解析器或引擎换了，旧结论不该继续
+# 生效；同版本内改了适配器也一样。所以落盘时盖当前代码的指纹，读回时指纹不符就
+# 当作没有这份状态。写在落盘处与 updater 的读处的是同一颗函数，故放在这个
+# stdlib-only 叶子模块里（updater 不许 import 搜索层）。
+STATE_VERSION = 2
+_STATE_FILES = ("engine_yield.py", "search_metasearch.py",
+                "search_engines.py", "search_verticals.py")
+
+
+@lru_cache(maxsize=1)
+def state_fingerprint() -> str:
+    """当前构建的引擎状态指纹：版本号 + 影响搜索结果的四个源文件字节。
+
+    只盖版本号不够：开发中同版本改解析器很常见，而一份 17.7 的冷却不该决定另一份
+    17.7 构建问不问 brave。文件读不到（精简或损坏的安装）时退化为只含版本，仍能与
+    别的版本区分。
+    """
+    from dhole_mcp import __version__
+
+    digest = hashlib.sha256(str(__version__).encode("utf-8"))
+    here = Path(__file__).resolve().parent
+    for name in _STATE_FILES:
+        digest.update(name.encode("ascii"))
+        try:
+            digest.update((here / name).read_bytes())
+        except OSError:
+            digest.update(b"<missing>")
+    return digest.hexdigest()[:16]
+
+
+def state_payload(data: Any) -> Optional[Dict[str, Any]]:
+    """从状态文件里取出属于当前构建的 entries；旧格式、坏形状或别的构建交 None。"""
+    if not isinstance(data, dict):
+        return None
+    if data.get("version") != STATE_VERSION:
+        return None
+    if data.get("fingerprint") != state_fingerprint():
+        return None
+    entries = data.get("entries")
+    return entries if isinstance(entries, dict) else None
+
+
+def state_envelope(entries: Dict[str, Any]) -> Dict[str, Any]:
+    """把 entries 包成带版本与指纹的信封。"""
+    return {"version": STATE_VERSION, "fingerprint": state_fingerprint(),
+            "entries": entries}

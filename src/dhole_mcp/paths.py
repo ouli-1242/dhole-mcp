@@ -29,9 +29,17 @@ from __future__ import annotations
 
 import os
 import re
+import stat
+import sys
+import time
+from contextlib import contextmanager
 from pathlib import Path
 
 _HOME_DIR_NAME = ".dhole"
+
+
+class PrivatePathError(RuntimeError):
+    """状态路径经过符号链接时拒绝读写。"""
 
 
 def home() -> Path:
@@ -92,6 +100,94 @@ def harden_dir(path: Path | str) -> None:
         os.chmod(str(path), 0o700)
     except Exception:
         pass
+
+
+def ensure_no_symlink_path(path: Path | str, label: str = "state path") -> Path:
+    """拒绝任何已存在的符号链接组件（用 lstat 看，不解析目标）。
+
+    状态文件被换成指向别处的链接时，原子替换会写到链接目标上。逐段检查现有组件，
+    缺的那段跳过 —— 写新文件是正常路径。
+    """
+    target = Path(path)
+    absolute = Path(os.path.abspath(os.fspath(target)))
+    current = Path(absolute.anchor)
+    for part in absolute.parts[1:]:
+        current /= part
+        try:
+            mode = os.lstat(current).st_mode
+        except OSError:
+            continue
+        if stat.S_ISLNK(mode):
+            raise PrivatePathError(
+                f"{label} cannot pass through a symlink: {current}")
+    return target
+
+
+def replace_file(src: Path | str, dst: Path | str) -> None:
+    """``os.replace``，在 Windows 上对短暂的 ``PermissionError`` 重试。
+
+    另一个进程正打开目标文件时（MCP 服务端与 CLI 共用同一份状态），Windows 的
+    替换会失败；等对方读完即可，不需要用户介入。
+    """
+    for attempt in range(20):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if sys.platform != "win32" or attempt == 19:
+                raise
+            time.sleep(0.05)
+
+
+@contextmanager
+def file_lock(path: Path | str, timeout: float = 2.0):
+    """状态文件旁的跨进程独占锁（``<path>.lock``，msvcrt / fcntl）。
+
+    只串行化落盘动作，不合并各进程的内存快照。超时抛 ``TimeoutError``。
+    """
+    lock_path = Path(str(path) + ".lock")
+    ensure_no_symlink_path(lock_path, "state lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    handle = open(lock_path, "a+b")
+    deadline = time.monotonic() + max(0.0, timeout)
+    try:
+        if handle.tell() == 0:
+            handle.write(b"0")
+            handle.flush()
+        while True:
+            handle.seek(0)
+            try:
+                if sys.platform == "win32":
+                    import msvcrt
+
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(
+                        f"timed out waiting for state lock {lock_path}") from None
+                time.sleep(0.05)
+        try:
+            yield
+        finally:
+            try:
+                handle.seek(0)
+                if sys.platform == "win32":
+                    import msvcrt
+
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            except OSError:
+                pass
+    finally:
+        handle.close()
 
 
 def cache_dir() -> Path:

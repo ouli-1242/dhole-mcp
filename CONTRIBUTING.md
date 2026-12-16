@@ -132,6 +132,26 @@ suite red on a random Tuesday with no code change, and the maintainer learns to
 delete tests), and never hand-write a fixture to make a test pass — a fixture
 that no engine can produce is a gap to report, not to paper over.
 
+## Release acceptance
+
+Unit tests and `dhole doctor` do not replace real channel acceptance. Before
+tagging a release, record live evidence for every registered keyless engine and
+vertical backend, then check the manifest:
+
+```bash
+python evals/release_acceptance.py record          # network; writes the manifest
+python evals/release_acceptance.py record --only search/baidu   # recheck one
+python evals/release_acceptance.py check           # offline; exit 1 blocks
+```
+
+The manifest (`evals/release_acceptance.json`) is bound to the source digest of
+`src/dhole_mcp/**/*.py`, `pyproject.toml` and `uv.lock`; a passing row counts
+only when it is from this source tree, has `item_count > 0`, and is at most 7
+days old. A surface that cannot be tested on the maintainer machine must be
+listed in `waived` with a reason. A newly added engine or vertical backend joins
+the required set automatically and stays pending until it has evidence or a
+waiver.
+
 ## Layout
 
 ```

@@ -205,7 +205,9 @@ class TestDiagnosticsRow:
         from dhole_mcp import updater
         if stats is None:
             return updater._engine_yield_row()
-        paths.file("engine_stats.json").write_text(json.dumps(stats), encoding="utf-8")
+        from dhole_mcp import engine_yield
+        paths.file("engine_stats.json").write_text(
+            json.dumps(engine_yield.state_envelope(stats)), encoding="utf-8")
         return updater._engine_yield_row()
 
     def test_drift_is_named_as_drift(self, stats_dir):
@@ -275,11 +277,12 @@ class TestDiagnosticsRow:
 
     def test_capabilities_shows_yield_on_every_return_path(self, stats_dir, monkeypatch):
         """capabilities() 有多条提前 return 的分支，产出行不能只在最好的那条里。"""
-        from dhole_mcp import updater
-        paths.file("engine_stats.json").write_text(json.dumps({
-            "bing": {"status": "empty", "last_nodes": 7, "last": 0, "mean": 0,
-                     "drift": 2, "zero": 0, "ts": time.time()},
-        }), encoding="utf-8")
+        from dhole_mcp import engine_yield, updater
+        paths.file("engine_stats.json").write_text(json.dumps(
+            engine_yield.state_envelope({
+                "bing": {"status": "empty", "last_nodes": 7, "last": 0, "mean": 0,
+                         "drift": 2, "zero": 0, "ts": time.time()},
+            })), encoding="utf-8")
         monkeypatch.setattr(updater, "_has_module", lambda _n: False)
         labels = [c[0] for c in updater.capabilities()]
         assert "engine yield" in labels, "缺重依赖时更要看得到引擎产出"
